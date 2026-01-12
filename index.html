@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRANIME</title>
+  <meta name="description" content="Nonton anime sub indo, update cepat" />
+  <style>
+    body{margin:0;font-family:system-ui;background:#0f172a;color:#e5e7eb}
+    header{display:flex;gap:12px;align-items:center;padding:20px 16px;background:#020617;position:sticky;top:0}
+    input{flex:1;padding:10px;border-radius:10px;border:none}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:16px}
+    .card{background:#020617;border-radius:14px;overflow:hidden}
+    .card img{width:100%;aspect-ratio:16/9;object-fit:cover}
+    .card .p{padding:10px}
+    .badge{font-size:12px;background:#22c55e;color:#022c22;padding:2px 6px;border-radius:8px}
+    a{color:inherit;text-decoration:none}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>TRANIME</strong>
+    <input id="q" placeholder="Cari anime..." />
+  </header>
+
+  <main>
+    <section id="list" class="grid"></section>
+  </main>
+
+<script>
+// GANTI URL CSV DI SINI
+const CSV_ANIME = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRpAlIWWLakwUYf9lJKGNCV2F4J0KaOItzcDAlCWCwM3ybd6lakJSGJg3-DzH0lTlAck7H__ZCEotsc/pub?output=csv';
+
+async function fetchCSV(url){
+  const res = await fetch(url);
+  const text = await res.text();
+  const [head,...rows] = text.trim().split('\n');
+  const keys = head.split(',');
+  return rows.map(r=>{
+    const vals = r.split(',');
+    return Object.fromEntries(keys.map((k,i)=>[k,vals[i]]));
+  });
+}
+
+function render(list){
+  const el = document.getElementById('list');
+  el.innerHTML = list.map(a=>`
+    <a class="card" href="anime.html?slug=${a.slug}">
+      <img loading="lazy" src="${a.thumbnail}" />
+      <div class="p">
+        <div>${a.title}</div>
+        <span class="badge">${a.status}</span>
+      </div>
+    </a>`).join('');
+}
+
+(async ()=>{
+  const data = await fetchCSV(CSV_ANIME);
+  render(data);
+  document.getElementById('q').addEventListener('input',e=>{
+    const v = e.target.value.toLowerCase();
+    render(data.filter(d=>d.title.toLowerCase().includes(v)));
+  });
+})();
+</script>
+</body>
+</html>

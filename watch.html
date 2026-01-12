@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nonton Anime</title>
+  <style>
+    body{margin:0;font-family:system-ui;background:#020617;color:#e5e7eb}
+    header{padding:12px 16px;background:#020617}
+    .container{max-width:900px;margin:auto;padding:16px}
+    iframe{width:100%;aspect-ratio:16/9;border:none;border-radius:14px}
+    .download{display:block;margin-top:16px;padding:14px;text-align:center;background:#22c55e;color:#022c22;border-radius:14px;font-weight:600}
+    .nav{display:flex;justify-content:space-between;margin-top:16px}
+    .nav a{color:#38bdf8;text-decoration:none}
+    .info{opacity:.8;margin-top:8px}
+  </style>
+</head>
+<body>
+<header><a href="javascript:history.back()">⬅ Kembali</a></header>
+<div class="container" id="app"></div>
+
+<script>
+const CSV_ANIME='https://docs.google.com/spreadsheets/d/e/2PACX-1vRpAlIWWLakwUYf9lJKGNCV2F4J0KaOItzcDAlCWCwM3ybd6lakJSGJg3-DzH0lTlAck7H__ZCEotsc/pub?output=csv';
+const CSV_EPISODES='https://docs.google.com/spreadsheets/d/e/2PACX-1vQ97EyNmFE44x0-MPSucgCCIaahWYGrth9_SMw6hnBtve0JkiD6cJgYcAZJlOouOXkuxgnoBsi-qIAj/pub?output=csv';
+
+const p=new URLSearchParams(location.search);
+const animeId=p.get('anime');
+const season=p.get('s');
+const episode=p.get('e');
+
+async function fetchCSV(url){
+  const res=await fetch(url);const text=await res.text();
+  const lines=text.split(/\r?\n/).filter(Boolean);
+  const head=lines.shift().split(',');
+  return lines.map(l=>{
+    const v=l.match(/("[^"]*"|[^,]+)/g);
+    return Object.fromEntries(head.map((h,i)=>[h,v?.[i]?.replace(/^"|"$/g,'')||'']));
+  });
+}
+
+(async()=>{
+  const [anime,eps]=await Promise.all([
+    fetchCSV(CSV_ANIME),fetchCSV(CSV_EPISODES)
+  ]);
+
+  const a=anime.find(x=>x.id===animeId);
+  const list=eps.filter(e=>e.anime_id===animeId && e.season===season);
+  const ep=list.find(e=>e.episode===episode);
+  if(!ep)return;
+
+  const idx=list.findIndex(e=>e.episode===episode);
+  const prev=list[idx-1];
+  const next=list[idx+1];
+
+  const app=document.getElementById('app');
+  app.innerHTML=`
+    <h1>${a.title} - Episode ${episode}</h1>
+    <iframe src="${ep.stream_url}" allowfullscreen></iframe>
+    <div class="info">Season ${season}</div>
+    <a class="download" href="${ep.download_url}" target="_blank">⬇ Download Episode</a>
+    <div class="nav">
+      ${prev?`<a href="watch.html?anime=${animeId}&s=${season}&e=${prev.episode}">⬅ Episode ${prev.episode}</a>`:'<span></span>'}
+      ${next?`<a href="watch.html?anime=${animeId}&s=${season}&e=${next.episode}">Episode ${next.episode} ➡</a>`:''}
+    </div>`;
+})();
+</script>
+</body>
+</html>

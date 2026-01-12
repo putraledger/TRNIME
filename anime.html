@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Anime</title>
+  <style>
+    body{margin:0;font-family:system-ui;background:#0f172a;color:#e5e7eb}
+    header{padding:12px 16px;background:#020617}
+    .container{padding:16px;max-width:900px;margin:auto}
+    img{width:100%;border-radius:14px}
+    .meta{opacity:.8;font-size:14px}
+    .season{margin-top:16px}
+    .season button{width:100%;padding:12px;border-radius:12px;border:none;background:#020617;color:#e5e7eb;text-align:left}
+    .episodes{display:none;padding:10px}
+    .ep{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e293b}
+    a{color:#38bdf8;text-decoration:none}
+  </style>
+</head>
+<body>
+<header><a href="index.html">⬅ Kembali</a></header>
+<div class="container" id="app"></div>
+
+<script>
+const CSV_ANIME='https://docs.google.com/spreadsheets/d/e/2PACX-1vRpAlIWWLakwUYf9lJKGNCV2F4J0KaOItzcDAlCWCwM3ybd6lakJSGJg3-DzH0lTlAck7H__ZCEotsc/pub?output=csv';
+const CSV_SEASONS='https://docs.google.com/spreadsheets/d/e/2PACX-1vThNyq_Bp_z10VnsLJ6fWQme6Njg0FByJYbHlce-zYBiUKTEIH61zD80DfLVwjgtF29c-ISh3jhvG2e/pub?output=csv';
+const CSV_EPISODES='https://docs.google.com/spreadsheets/d/e/2PACX-1vQ97EyNmFE44x0-MPSucgCCIaahWYGrth9_SMw6hnBtve0JkiD6cJgYcAZJlOouOXkuxgnoBsi-qIAj/pub?output=csv';
+
+const slug=new URLSearchParams(location.search).get('slug');
+
+async function fetchCSV(url){
+  const res=await fetch(url);const text=await res.text();
+  const lines=text.split(/\r?\n/).filter(Boolean);
+  const head=lines.shift().split(',');
+  return lines.map(l=>{
+    const v=l.match(/("[^"]*"|[^,]+)/g);
+    return Object.fromEntries(head.map((h,i)=>[h,v?.[i]?.replace(/^"|"$/g,'')||'']));
+  });
+}
+
+(async()=>{
+  const [anime,seasons,eps]=await Promise.all([
+    fetchCSV(CSV_ANIME),fetchCSV(CSV_SEASONS),fetchCSV(CSV_EPISODES)
+  ]);
+
+  const a=anime.find(x=>x.slug===slug);
+  if(!a)return;
+
+  const app=document.getElementById('app');
+  app.innerHTML=`<img src="${a.thumbnail}"><h1>${a.title}</h1><p class="meta">${a.genre} • ${a.status}</p><p>${a.synopsis}</p>`;
+
+  seasons.filter(s=>s.anime_id===a.id)
+    .sort((x,y)=>x.order-y.order)
+    .forEach(s=>{
+      const box=document.createElement('div');box.className='season';
+      box.innerHTML=`<button>${s.label}</button><div class="episodes"></div>`;
+      const list=box.querySelector('.episodes');
+      eps.filter(e=>e.anime_id===a.id && e.season===s.season)
+        .forEach(e=>{
+          list.innerHTML+=`<div class="ep"><span>Eps ${e.episode}</span><a href="watch.html?anime=${a.id}&s=${s.season}&e=${e.episode}">Nonton</a></div>`;
+        });
+      box.querySelector('button').onclick=()=>{
+        list.style.display=list.style.display==='block'?'none':'block';
+      };
+      app.appendChild(box);
+    });
+})();
+</script>
+</body>
+</html>
